@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Wi-Fi Latency and Network Bandwidth Optimization Using ESP32 — Real-Time Flask + SQLite IoT Dashboard" />
+  <title>Wi-Fi Latency &amp; Bandwidth Optimization — ESP32 Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="brand" id="brandLogoBtn" role="button" tabindex="0" title="Go to Home">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#logoBg)" stroke="rgba(0,212,255,0.45)" stroke-width="1.5"/>
+            <path d="M12.5 20.5C18.9 14.7 29.1 14.7 35.5 20.5" stroke="#00d4ff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M16.8 25.2C20.9 21.5 27.1 21.5 31.2 25.2" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M21 29.8C22.7 28.2 25.3 28.2 27 29.8" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="24" cy="34" r="2.6" fill="#00d4ff"/>
+            <defs>
+              <linearGradient id="logoBg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0a1f44"/>
+                <stop offset="1" stop-color="#040b18"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">NetPulse <span class="accent">ESP32</span></span>
+          <span class="brand-sub">Flask + SQLite IoT</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <span class="nav-section-label">Navigation</span>
+        <button class="nav-item active" data-view="home" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+          <span>Home</span>
+        </button>
+        <button class="nav-item" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Monitoring</span>
+        </button>
+        <button class="nav-item" data-view="live" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Live History</span>
+          <span class="nav-badge live-dot-badge" id="navLiveBadge">REAL</span>
+        </button>
+        <button class="nav-item" data-view="esp32" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>
+          <span>ESP32 &amp; API</span>
+        </button>
+        <button class="nav-item" data-view="optimization" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>Optimization</span>
+          <span class="nav-badge alert-count-badge zero" id="navAlertCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="node-mini-card">
+          <div class="node-mini-header">
+            <span class="status-indicator offline" id="sidebarBackendDot"></span>
+            <span class="node-mini-title" id="sidebarBackendTitle">Checking Backend...</span>
+          </div>
+          <p class="node-mini-meta" id="sidebarEspMeta">ESP32: Waiting for API</p>
+          <button type="button" class="btn btn-secondary btn-sm full-width" id="sidebarRefreshBtn">Refresh Now</button>
+        </div>
+        <button type="button" class="sidebar-action-btn" id="openEndpointsModalBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>REST API Reference</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="page-heading">
+            <h1 id="topbarTitle">Overview</h1>
+            <p class="topbar-subtitle" id="topbarSubtitle">Real Flask + SQLite Telemetry • No Fake Data</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="status-chip nodata" id="globalQualityChip" title="Overall Network Rating">
+            <span class="pulse-dot"></span>
+            <span id="globalQualityLabel">No Data</span>
+          </div>
+
+          <div class="esp-chip" id="globalEspChip" role="button" tabindex="0" title="View ESP32 &amp; API Status">
+            <span class="chip-dot offline" id="globalEspDot"></span>
+            <span id="globalEspLabel">ESP32: Offline</span>
+          </div>
+
+          <button type="button" class="icon-btn" id="toggleAutoRefreshBtn" title="Pause / Resume auto polling" aria-label="Pause or resume polling">
+            <svg id="pollPauseIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            <svg id="pollPlayIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </button>
+
+          <button type="button" class="icon-btn" id="exportDataBtn" title="Export SQLite report (CSV / JSON)" aria-label="Export report">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- Global Alert Banner -->
+        <div class="alert-banner hidden" id="performanceAlertBanner" role="alert">
+          <div class="alert-banner-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span id="performanceAlertText">Alert</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-warning" id="bannerActionBtn">View Details</button>
+        </div>
+
+        <!-- ======================= VIEW 1: HOME ======================= -->
+        <section class="view active" id="view-home" aria-labelledby="heroTitle">
+          <div class="hero-card">
+            <div class="hero-content">
+              <div class="hero-eyebrow">
+                <span class="pulse-dot blue"></span>
+                <span>College Mini Project • Python Flask + SQLite + ESP32</span>
+              </div>
+              <h2 class="hero-title" id="heroTitle">
+                Wi-Fi Latency and Network Bandwidth Optimization
+                <span class="neon-text">Using ESP32</span>
+              </h2>
+              <p class="hero-desc">
+                Connected directly to the <strong>Flask REST API &amp; SQLite database</strong>. Displays strictly
+                <strong>real measured telemetry</strong> — separating <em>Wi-Fi Gateway Latency</em> from
+                <em>Internet Latency</em> and recording authentic HTTP throughput tests. Zero fake data.
+              </p>
+
+              <div class="hero-actions">
+                <button type="button" class="btn btn-primary" data-goto="dashboard">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                  <span>Open Monitoring Dashboard</span>
+                </button>
+                <button type="button" class="btn btn-secondary" id="homeRunPingBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                  <span>Run Real Ping Test</span>
+                </button>
+                <button type="button" class="btn btn-ghost" data-goto="esp32">
+                  <span>API &amp; ESP32 Setup</span>
+                </button>
+              </div>
+
+              <div class="hero-telemetry-strip">
+                <div class="strip-item">
+                  <span class="strip-label">Flask Backend</span>
+                  <span class="strip-value status-bad" id="homeBackendStatus">Checking...</span>
+                </div>
+                <div class="strip-divider"></div>
+                <div class="strip-item">
+                  <span class="strip-label">ESP32 Node</span>
+                  <span class="strip-value status-bad" id="homeEspStatus">Offline</span>
+                </div>
+                <div class="strip-divider"></div>
+                <div class="strip-item">
+                  <span class="strip-label">Wi-Fi Latency</span>
+                  <span class="strip-value mono" id="homeWifiLat">-- ms</span>
+                </div>
+                <div class="strip-divider"></div>
+                <div class="strip-item">
+                  <span class="strip-label">Internet Latency</span>
+                  <span class="strip-value mono" id="homeNetLat">-- ms</span>
+                </div>
+                <div class="strip-divider"></div>
+                <div class="strip-item">
+                  <span class="strip-label">Rating</span>
+                  <span class="strip-value" id="homeRating">No Data</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-visual" aria-hidden="true">
+              <div class="wifi-radar">
+                <span class="radar-ring ring-1"></span>
+                <span class="radar-ring ring-2"></span>
+                <span class="radar-ring ring-3"></span>
+                <span class="radar-sweep"></span>
+                <div class="radar-core">
+                  <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 25C23.5 14.5 40.5 14.5 52 25" stroke="#00d4ff" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M20 34C27 27.6 37 27.6 44 34" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M27.5 42.5C30 40.2 34 40.2 36.5 42.5" stroke="#bae6fd" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="32" cy="49.5" r="4" fill="#00d4ff"/>
+                  </svg>
+                  <span class="core-tag">ESP32</span>
+                </div>
+                <div class="radar-node node-a"><span>API</span></div>
+                <div class="radar-node node-b"><span>SQLite</span></div>
+                <div class="radar-node node-c"><span>PING</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Distinction Note: Wi-Fi vs Internet vs Throughput -->
+          <div class="grid-3">
+            <article class="card feature-card">
+              <div class="feature-icon blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              </div>
+              <h3>Wi-Fi (Gateway) Latency</h3>
+              <p>ICMP ping from ESP32 or PC to your local router (<code>gateway_ip</code>). Isolates wireless signal, interference, and ESP32 sleep jitter.</p>
+            </article>
+            <article class="card feature-card">
+              <div class="feature-icon cyan">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </div>
+              <h3>Internet (WAN) Latency</h3>
+              <p>ICMP ping to external DNS (<code>8.8.8.8</code>). Includes your router, ISP routing, and broadband load — separates Wi-Fi issues from ISP lag.</p>
+            </article>
+            <article class="card feature-card">
+              <div class="feature-icon emerald">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+              </div>
+              <h3>Actual HTTP Throughput</h3>
+              <p>Real binary transfer timed against <code>/api/speedtest/download</code> &amp; <code>upload</code>. Measures real local Wi-Fi/LAN Mbps — never guessed.</p>
+            </article>
+          </div>
+
+          <!-- Hardware & Mono-File Architecture -->
+          <div class="grid-2-asym">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Hardware Components</h3>
+                  <p class="card-subtitle">Physical prototype bill of materials</p>
+                </div>
+                <span class="badge-outline">4 Items</span>
+              </div>
+              <div class="hardware-grid">
+                <div class="hardware-item">
+                  <div class="hw-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="4" width="12" height="16" rx="2"/><circle cx="12" cy="15" r="1"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/></svg>
+                  </div>
+                  <div class="hw-info">
+                    <h4>ESP32 Microcontroller</h4>
+                    <p>Measures RSSI, Wi-Fi gateway ping, internet ping, and real HTTP throughput.</p>
+                    <span class="hw-tag">2.4 GHz 802.11 b/g/n</span>
+                  </div>
+                </div>
+                <div class="hardware-item">
+                  <div class="hw-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                  </div>
+                  <div class="hw-info">
+                    <h4>Breadboard</h4>
+                    <p>Solderless base for mounting the ESP32 module and optional LED indicators.</p>
+                    <span class="hw-tag">400 / 830 Tie-Point</span>
+                  </div>
+                </div>
+                <div class="hardware-item">
+                  <div class="hw-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17c4-10 12-10 16 0"/><circle cx="4" cy="17" r="1.5"/><circle cx="20" cy="17" r="1.5"/></svg>
+                  </div>
+                  <div class="hw-info">
+                    <h4>Jumper Wires</h4>
+                    <p>Connects power rails and optional status/buzzer pins cleanly.</p>
+                    <span class="hw-tag">Male-to-Male / M-F</span>
+                  </div>
+                </div>
+                <div class="hardware-item">
+                  <div class="hw-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v4M16 2v4"/><rect x="6" y="6" width="12" height="7" rx="2"/><path d="M12 13v5a4 4 0 0 0 4 4h2"/></svg>
+                  </div>
+                  <div class="hw-info">
+                    <h4>USB Data Cable</h4>
+                    <p>Supplies 5V power and flashes <code>esp32_monitor.ino</code> via Arduino IDE.</p>
+                    <span class="hw-tag">Micro-USB / USB-C</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Mono-File Architecture</h3>
+                  <p class="card-subtitle">One clean file per project layer</p>
+                </div>
+              </div>
+              <div class="arch-flow">
+                <div class="arch-step">
+                  <span class="arch-num">INO</span>
+                  <div>
+                    <h4>esp32/esp32_monitor.ino</h4>
+                    <p>Real ping + HTTP speed test + JSON POST sender</p>
+                  </div>
+                </div>
+                <div class="arch-connector"></div>
+                <div class="arch-step">
+                  <span class="arch-num">PY</span>
+                  <div>
+                    <h4>backend/app.py</h4>
+                    <p>Flask REST API + SQLite DB + Analyzer + Ping Engine</p>
+                  </div>
+                </div>
+                <div class="arch-connector"></div>
+                <div class="arch-step active-step">
+                  <span class="arch-num">UI</span>
+                  <div>
+                    <h4>index.html • styles.css • app.js</h4>
+                    <p>Responsive dark-blue dashboard consuming real JSON API</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- =================== VIEW 2: MONITORING DASHBOARD =================== -->
+        <section class="view" id="view-dashboard" aria-label="Network Monitoring Dashboard">
+          <div class="section-toolbar">
+            <div class="scenario-controls">
+              <span class="toolbar-label">Data Source:</span>
+              <span class="badge-outline mono" id="dashSourcePill">Flask SQLite API</span>
+              <span class="muted" id="dashLastUpdated">Last synced: --</span>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="runPingTestBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                <span>Run Real Ping Test</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="runSpeedTestBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                <span>Run LAN Speed Test</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary KPI Cards (clearly separated Wi-Fi vs Internet latency + real Mbps) -->
+          <div class="grid-4">
+            <article class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Wi-Fi Latency (Gateway)</span>
+                <div class="kpi-icon blue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value mono" id="dashWifiLatVal">--</span>
+                <span class="kpi-unit">ms</span>
+                <span class="kpi-subpill mono" id="dashWifiJitter">±-- ms</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill blue" id="dashWifiLatBar" style="width: 0%"></div>
+              </div>
+              <div class="kpi-meta">
+                <span id="dashWifiTarget">Target: waiting</span>
+                <span class="kpi-trend" id="dashWifiStatus">No Data</span>
+              </div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Internet Latency (WAN)</span>
+                <div class="kpi-icon cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value mono" id="dashNetLatVal">--</span>
+                <span class="kpi-unit">ms</span>
+                <span class="kpi-subpill mono" id="dashNetLoss">Loss --%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill cyan" id="dashNetLatBar" style="width: 0%"></div>
+              </div>
+              <div class="kpi-meta">
+                <span id="dashNetTarget">Target: 8.8.8.8</span>
+                <span class="kpi-trend" id="dashNetStatus">No Data</span>
+              </div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Download Throughput</span>
+                <div class="kpi-icon emerald">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value mono" id="dashDownloadVal">--</span>
+                <span class="kpi-unit">Mbps</span>
+                <span class="kpi-subpill" id="dashBwMethod">Not Tested</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill emerald" id="dashDownloadBar" style="width: 0%"></div>
+              </div>
+              <div class="kpi-meta">
+                <span id="dashDownloadMeta">Actual HTTP transfer</span>
+                <span class="kpi-trend" id="dashDownloadStatus">--</span>
+              </div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Upload Throughput</span>
+                <div class="kpi-icon indigo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value mono" id="dashUploadVal">--</span>
+                <span class="kpi-unit">Mbps</span>
+                <span class="kpi-subpill mono" id="dashRssiPill">RSSI --</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill indigo" id="dashUploadBar" style="width: 0%"></div>
+              </div>
+              <div class="kpi-meta">
+                <span id="dashUploadMeta">Actual HTTP POST</span>
+                <span class="kpi-trend" id="dashUploadStatus">--</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Real Speed Test Progress Panel -->
+          <div class="card speedtest-panel hidden" id="speedTestPanel">
+            <div class="speedtest-header">
+              <div>
+                <h3 id="speedTestPhase">Running Real LAN HTTP Speed Test...</h3>
+                <p class="card-subtitle" id="speedTestDetail">Transferring real binary bytes with Flask backend and saving result to SQLite</p>
+              </div>
+              <span class="badge-neon mono" id="speedTestPct">0%</span>
+            </div>
+            <div class="progress-track lg">
+              <div class="progress-fill animated-glow" id="speedTestBar" style="width: 0%"></div>
+            </div>
+            <div class="speedtest-readout">
+              <div><span>Download</span><strong class="mono" id="stDown">-- Mbps</strong></div>
+              <div><span>Upload</span><strong class="mono" id="stUp">-- Mbps</strong></div>
+              <div><span>Bytes</span><strong class="mono" id="stBytes">--</strong></div>
+              <div><span>Scope</span><strong>LAN → Flask</strong></div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid-2">
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3>Wi-Fi vs Internet Latency (ms)</h3>
+                  <p class="card-subtitle">Local router hop compared against full WAN/ISP ping</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="swatch download"></i>Wi-Fi</span>
+                  <span class="legend-item"><i class="swatch warn"></i>Internet</span>
+                </div>
+              </div>
+              <div class="canvas-wrap h-270">
+                <canvas id="dashLatencyCompareChart"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3>Measured Bandwidth History (Mbps)</h3>
+                  <p class="card-subtitle">Stored real HTTP download &amp; upload throughput tests</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="swatch emerald"></i>Download</span>
+                  <span class="legend-item"><i class="swatch upload"></i>Upload</span>
+                </div>
+              </div>
+              <div class="canvas-wrap h-270">
+                <canvas id="dashBandwidthChart"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <!-- Secondary Strip -->
+          <div class="grid-3">
+            <article class="card stat-card">
+              <div class="stat-head">
+                <span>ESP32 Signal Strength (RSSI)</span>
+                <span class="badge-status idle" id="dashRssiBadge">No Data</span>
+              </div>
+              <div class="stat-val mono"><span id="dashRssiBig">--</span><small>dBm</small></div>
+              <div class="progress-track">
+                <div class="progress-fill blue" id="dashRssiBar" style="width: 0%"></div>
+              </div>
+              <p class="stat-foot" id="dashRssiFoot">Reported by ESP32 hardware heartbeat</p>
+            </article>
+
+            <article class="card stat-card">
+              <div class="stat-head">
+                <span>Root-Cause Diagnosis</span>
+                <span class="badge-status idle" id="dashDiagBadge">Pending</span>
+              </div>
+              <div class="stat-val" style="font-size: 19px;" id="dashDiagText">Awaiting Data</div>
+              <p class="stat-foot" id="dashDiagSummary">Run a real ping test or connect ESP32 to classify bottlenecks.</p>
+            </article>
+
+            <article class="card stat-card">
+              <div class="stat-head">
+                <span>Network Performance Score</span>
+                <span class="badge-status idle" id="dashScoreBadge">No Data</span>
+              </div>
+              <div class="stat-val mono"><span id="dashScoreVal">--</span><small>/ 100</small></div>
+              <div class="progress-track">
+                <div class="progress-fill cyan" id="dashScoreBar" style="width: 0%"></div>
+              </div>
+              <p class="stat-foot">Rated: Excellent / Good / Average / Poor</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- =================== VIEW 3: LIVE HISTORY =================== -->
+        <section class="view" id="view-live" aria-label="Live Performance History">
+          <div class="card live-status-banner nodata" id="liveStatusBanner">
+            <div class="live-status-left">
+              <div class="quality-orb" id="liveQualityOrb">
+                <span class="pulse-ring"></span>
+                <span class="orb-score mono" id="liveOrbScore">--</span>
+              </div>
+              <div>
+                <div class="status-title-row">
+                  <span class="status-eyebrow">SQLite Performance Classification</span>
+                  <span class="quality-pill nodata" id="liveQualityPill">No Data</span>
+                </div>
+                <h2 id="liveStatusHeadline">Waiting for Real Measurements</h2>
+                <p id="liveStatusSummary">Start the Flask backend and either connect the ESP32 or click Run Real Ping Test.</p>
+              </div>
+            </div>
+            <div class="live-status-controls">
+              <button type="button" class="btn btn-secondary btn-sm" id="livePingNowBtn">Ping Now</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="liveRefreshBtn">Refresh History</button>
+            </div>
+          </div>
+
+          <!-- 4-tier Rating Scale -->
+          <div class="status-scale-row four-col">
+            <div class="scale-tier" id="tierExcellent"><span class="tier-dot emerald"></span><strong>Excellent</strong><span>85–100</span></div>
+            <div class="scale-tier" id="tierGood"><span class="tier-dot blue"></span><strong>Good</strong><span>70–84</span></div>
+            <div class="scale-tier" id="tierAverage"><span class="tier-dot amber"></span><strong>Average</strong><span>50–69</span></div>
+            <div class="scale-tier" id="tierPoor"><span class="tier-dot crimson"></span><strong>Poor</strong><span>&lt; 50</span></div>
+          </div>
+
+          <!-- Stored History Table -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Stored Latency Readings (SQLite)</h3>
+                <p class="card-subtitle">Most recent real records from <code>latency_readings</code> table</p>
+              </div>
+              <span class="badge-outline mono" id="historyLatCount">0 rows</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time (UTC)</th>
+                    <th>Type</th>
+                    <th>Target</th>
+                    <th>Avg (ms)</th>
+                    <th>Jitter</th>
+                    <th>Loss</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody id="latencyTableBody">
+                  <tr><td colspan="7" class="muted center-cell">No latency readings stored yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Stored Bandwidth Tests (SQLite)</h3>
+                <p class="card-subtitle">Most recent real records from <code>bandwidth_readings</code> table</p>
+              </div>
+              <span class="badge-outline mono" id="historyBwCount">0 rows</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time (UTC)</th>
+                    <th>Device</th>
+                    <th>Download (Mbps)</th>
+                    <th>Upload (Mbps)</th>
+                    <th>Duration (ms)</th>
+                    <th>Method</th>
+                  </tr>
+                </thead>
+                <tbody id="bandwidthTableBody">
+                  <tr><td colspan="6" class="muted center-cell">No bandwidth tests stored yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Live Activity Log</h3>
+                <p class="card-subtitle">API sync events, errors, and test runs</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="clearLogsBtn">Clear</button>
+            </div>
+            <div class="event-log" id="eventLogList"></div>
+          </article>
+        </section>
+
+        <!-- =================== VIEW 4: ESP32 & API =================== -->
+        <section class="view" id="view-esp32" aria-label="ESP32 Connection and Backend API">
+          <div class="grid-2-asym">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Flask Backend API Configuration</h3>
+                  <p class="card-subtitle">Frontend fetches real JSON data from these REST endpoints</p>
+                </div>
+                <span class="badge-status idle" id="backendStatusBadge">Checking</span>
+              </div>
+
+              <form id="apiConfigForm" class="config-form" novalidate>
+                <div class="form-group">
+                  <label for="apiBaseUrl">Flask Backend Base URL</label>
+                  <input type="text" id="apiBaseUrl" value="http://localhost:5000" placeholder="http://localhost:5000" />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="pollIntervalSec">Auto-Refresh Interval (sec)</label>
+                    <input type="number" id="pollIntervalSec" value="3" min="1" max="60" />
+                  </div>
+                  <div class="form-group">
+                    <label for="dbCountsSummary">SQLite Records</label>
+                    <input type="text" id="dbCountsSummary" value="--" readonly class="mono readonly-input" />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Save &amp; Connect API</button>
+                  <button type="button" class="btn btn-secondary" id="testApiBtn">Check /api/status</button>
+                </div>
+                <p class="form-hint" id="apiStatusHint">
+                  Start the backend with <code>python backend/app.py</code>, then open <code>http://localhost:5000</code> in your browser.
+                </p>
+              </form>
+            </article>
+
+            <article class="card esp-health-card">
+              <div class="card-header">
+                <div>
+                  <h3>ESP32 Device Health</h3>
+                  <p class="card-subtitle">Tracked via 30s heartbeat timeout</p>
+                </div>
+                <span class="pulse-dot offline" id="espHealthPulse"></span>
+              </div>
+              <div class="detail-kv-list">
+                <div class="kv-row"><span>Connection State</span><strong id="espStateText">Never Connected</strong></div>
+                <div class="kv-row"><span>Device ID</span><strong class="mono" id="espDeviceId">--</strong></div>
+                <div class="kv-row"><span>Last Seen</span><strong class="mono" id="espLastSeen">--</strong></div>
+                <div class="kv-row"><span>Uptime</span><strong class="mono" id="espUptime">--</strong></div>
+                <div class="kv-row"><span>Free Heap</span><strong class="mono" id="espHeap">--</strong></div>
+                <div class="kv-row"><span>Chip Temp</span><strong class="mono" id="espTemp">--</strong></div>
+                <div class="kv-row"><span>Firmware</span><strong class="mono" id="espFirmware">--</strong></div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Wi-Fi Details reported by ESP32 -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>ESP32 Wi-Fi Connection Details</h3>
+                <p class="card-subtitle">Live fields stored in SQLite <code>devices</code> table</p>
+              </div>
+            </div>
+            <div class="wifi-details-grid">
+              <div class="detail-tile"><span>SSID</span><strong class="mono" id="wifiSsid">--</strong></div>
+              <div class="detail-tile"><span>BSSID</span><strong class="mono" id="wifiBssid">--</strong></div>
+              <div class="detail-tile"><span>ESP32 IP</span><strong class="mono" id="wifiIp">--</strong></div>
+              <div class="detail-tile"><span>Gateway IP</span><strong class="mono" id="wifiGateway">--</strong></div>
+              <div class="detail-tile"><span>Subnet</span><strong class="mono" id="wifiSubnet">--</strong></div>
+              <div class="detail-tile"><span>DNS</span><strong class="mono" id="wifiDns">--</strong></div>
+              <div class="detail-tile"><span>Channel</span><strong class="mono" id="wifiChannel">--</strong></div>
+              <div class="detail-tile"><span>RSSI</span><strong class="mono" id="wifiRssi">--</strong></div>
+              <div class="detail-tile"><span>MAC Address</span><strong class="mono" id="wifiMac">--</strong></div>
+              <div class="detail-tile"><span>Security</span><strong class="mono" id="wifiSecurity">--</strong></div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Live Raw JSON from <code>GET /api/network</code></h3>
+                <p class="card-subtitle">Unmodified JSON response parsed by this dashboard</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="copyPayloadBtn">Copy JSON</button>
+            </div>
+            <pre class="code-box mono" id="liveJsonViewer">{}</pre>
+          </article>
+        </section>
+
+        <!-- =================== VIEW 5: OPTIMIZATION =================== -->
+        <section class="view" id="view-optimization" aria-label="Optimization Suggestions">
+          <div class="card opt-hero-card">
+            <div class="opt-score-block">
+              <div class="opt-gauge" id="optGauge">
+                <span class="opt-gauge-val mono" id="optScoreNum">--</span>
+                <span class="opt-gauge-lbl">Score</span>
+              </div>
+              <div>
+                <h3 id="optRatingTitle">Network Optimization Report</h3>
+                <p id="optSummaryText">Connect the Flask backend and collect real latency/bandwidth data to generate targeted recommendations.</p>
+                <div class="opt-meta-pills">
+                  <span class="badge-outline" id="optDiagBadge">Diagnosis: --</span>
+                  <span class="badge-outline" id="optWarnCount">0 Warnings</span>
+                </div>
+              </div>
+            </div>
+            <div class="opt-hero-actions">
+              <button type="button" class="btn btn-primary" id="optRefreshBtn">Re-Analyze Now</button>
+              <button type="button" class="btn btn-secondary" id="optPingBtn">Run Real Ping</button>
+            </div>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Backend Optimization Suggestions</h3>
+                <p class="card-subtitle">Powered by <code>GET /api/suggestions</code> — distinguishes Wi-Fi issues from ISP latency</p>
+              </div>
+              <span class="badge-outline" id="suggestionsBadge">0 Items</span>
+            </div>
+            <div class="suggestions-list" id="suggestionsList"></div>
+          </article>
+        </section>
+      </main>
+
+      <!-- Mobile Bottom Nav -->
+      <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+        <button type="button" class="bottom-nav-item active" data-view="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Monitor</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-view="live">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>History</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-view="esp32">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4"/></svg>
+          <span>ESP32</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-view="optimization">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>Optimize</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div class="modal-backdrop hidden" id="exportModal" role="dialog" aria-modal="true">
+    <div class="modal-card sm">
+      <div class="modal-header">
+        <h3>Export SQLite Performance Report</h3>
+        <button type="button" class="icon-btn" data-close-modal="exportModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-note">Downloads real stored measurements from the Flask backend (<code>/api/report</code>).</p>
+        <div class="export-actions">
+          <button type="button" class="btn btn-primary full-width" id="downloadCsvBtn">Download CSV Report</button>
+          <button type="button" class="btn btn-secondary full-width" id="downloadJsonBtn">Download JSON Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REST API Reference Modal -->
+  <div class="modal-backdrop hidden" id="endpointsModal" role="dialog" aria-modal="true">
+    <div class="modal-card lg">
+      <div class="modal-header">
+        <h3>Flask REST API Endpoints</h3>
+        <button type="button" class="icon-btn" data-close-modal="endpointsModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="integration-list">
+          <div class="integration-item"><span class="proto-badge http">GET</span><div><strong>/api/status</strong><p class="mono">ESP32 online/offline status, device info, SQLite row counts</p></div></div>
+          <div class="integration-item"><span class="proto-badge http">GET</span><div><strong>/api/network</strong><p class="mono">Latest Wi-Fi latency, Internet latency, bandwidth, rating</p></div></div>
+          <div class="integration-item"><span class="proto-badge ws">POST</span><div><strong>/api/latency</strong><p class="mono">Stores real Wi-Fi &amp; Internet ping readings from ESP32</p></div></div>
+          <div class="integration-item"><span class="proto-badge ws">POST</span><div><strong>/api/bandwidth</strong><p class="mono">Stores real HTTP download/upload Mbps measurements</p></div></div>
+          <div class="integration-item"><span class="proto-badge http">GET</span><div><strong>/api/history?limit=50</strong><p class="mono">Retrieves stored latency, bandwidth &amp; analysis rows</p></div></div>
+          <div class="integration-item"><span class="proto-badge http">GET</span><div><strong>/api/suggestions</strong><p class="mono">Root-cause Wi-Fi / ISP / bandwidth optimization advisor</p></div></div>
+          <div class="integration-item"><span class="proto-badge cors">POST</span><div><strong>/api/measure/ping</strong><p class="mono">Runs a real OS ping test from Flask host to gateway + 8.8.8.8</p></div></div>
+          <div class="integration-item"><span class="proto-badge cors">GET/POST</span><div><strong>/api/speedtest/download &amp; /upload</strong><p class="mono">Binary payload endpoints for real LAN throughput testing</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

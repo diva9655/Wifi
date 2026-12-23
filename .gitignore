@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# SQLite runtime database (auto-created by backend/app.py)
+*.db
+*.db-journal
+*.sqlite3
+
+# Secrets / local config
+.env
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
